@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SQL Injection Demo — Login</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #030D1A;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Courier New', monospace;
+      background-image:
+        linear-gradient(rgba(0,220,160,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,220,160,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .wrapper {
+      display: flex;
+      gap: 40px;
+      align-items: flex-start;
+      max-width: 980px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    /* ── LEFT: Login Card ── */
+    .card {
+      flex: 1;
+      background: rgba(4, 22, 36, 0.95);
+      border: 1.5px solid rgba(0,220,160,0.3);
+      padding: 36px 32px;
+    }
+
+    .card-header {
+      margin-bottom: 28px;
+    }
+
+    .warning-badge {
+      display: inline-block;
+      background: rgba(255,80,80,0.15);
+      border: 1px solid rgba(255,80,80,0.5);
+      color: #FF5050;
+      font-size: 10px;
+      letter-spacing: 2px;
+      padding: 4px 10px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #FFFFFF;
+      letter-spacing: -0.5px;
+      margin-bottom: 6px;
+      font-family: Georgia, serif;
+    }
+
+    .card-title span { color: #00DCB0; }
+
+    .card-sub {
+      font-size: 12px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 1px;
+    }
+
+    /* Mode toggle */
+    .mode-toggle {
+      display: flex;
+      gap: 0;
+      margin-bottom: 24px;
+      border: 1.5px solid rgba(0,220,160,0.3);
+    }
+
+    .mode-btn {
+      flex: 1;
+      padding: 9px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: transparent;
+      color: rgba(255,255,255,0.45);
+      border: none;
+      cursor: pointer;
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: #FF5050;
+      color: #FFFFFF;
+    }
+
+    .mode-btn.active.secure {
+      background: #00DCB0;
+      color: #030D1A;
+    }
+
+    /* Form */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: #00DCB0;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      background: rgba(0,0,0,0.4);
+      border: 1.5px solid rgba(0,220,160,0.25);
+      color: #FFFFFF;
+      font-size: 14px;
+      padding: 11px 14px;
+      font-family: 'Courier New', monospace;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: #00DCB0;
+    }
+
+    input::placeholder {
+      color: rgba(255,255,255,0.2);
+    }
+
+    .hint {
+      font-size: 10px;
+      color: rgba(255,80,80,0.7);
+      margin-top: 5px;
+      letter-spacing: 1px;
+    }
+
+    .hint.safe {
+      color: rgba(0,220,160,0.6);
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 13px;
+      background: #00DCB0;
+      color: #030D1A;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border: none;
+      cursor: pointer;
+      font-family: 'Courier New', monospace;
+      transition: opacity 0.2s;
+      margin-top: 6px;
+    }
+
+    .submit-btn:hover { opacity: 0.85; }
+
+    /* Error messages */
+    .error-box {
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      display: none;
+    }
+
+    .error-box.show { display: block; }
+    .error-box.err { background: rgba(255,80,80,0.1); border: 1px solid rgba(255,80,80,0.4); color: #FF5050; }
+    .error-box.warn { background: rgba(255,190,0,0.1); border: 1px solid rgba(255,190,0,0.4); color: #FFBE00; }
+
+    /* ── RIGHT: Info Panel ── */
+    .info-panel {
+      width: 340px;
+      flex-shrink: 0;
+    }
+
+    .info-card {
+      background: rgba(4, 22, 36, 0.95);
+      border: 1.5px solid rgba(0,220,160,0.2);
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+
+    .info-title {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: #00DCB0;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(0,220,160,0.15);
+    }
+
+    .payload-item {
+      margin-bottom: 12px;
+    }
+
+    .payload-label {
+      font-size: 10px;
+      color: rgba(255,255,255,0.4);
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .payload-code {
+      background: rgba(255,80,80,0.1);
+      border: 1px solid rgba(255,80,80,0.25);
+      color: #FF8080;
+      font-size: 12px;
+      padding: 6px 10px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: block;
+      width: 100%;
+      text-align: left;
+      font-family: 'Courier New', monospace;
+      border-left: 0;
+      border-right: 0;
+      border-top: 0;
+    }
+
+    .payload-code:hover {
+      background: rgba(255,80,80,0.2);
+    }
+
+    .payload-result {
+      font-size: 10px;
+      color: rgba(255,255,255,0.3);
+      margin-top: 3px;
+      padding-left: 2px;
+    }
+
+    .click-hint {
+      font-size: 10px;
+      color: rgba(0,220,160,0.4);
+      letter-spacing: 1px;
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    .query-preview {
+      background: rgba(0,0,0,0.5);
+      border: 1px solid rgba(0,220,160,0.15);
+      padding: 12px;
+      font-size: 11px;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.7;
+      word-break: break-all;
+    }
+
+    .query-preview .q-val { color: #FF8080; }
+    .query-preview .q-key { color: #5EB6FF; }
+
+    /* Footer */
+    .footer-note {
+      text-align: center;
+      font-size: 10px;
+      color: rgba(255,255,255,0.2);
+      letter-spacing: 1px;
+      margin-top: 20px;
+    }
+
+    .footer-note span { color: #00DCB0; }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- LEFT: Login form -->
+  <div class="card">
+    <div class="card-header">
+      <div class="warning-badge">⚠ Educational Demo Only</div>
+      <div class="card-title">SQL <span>Injection</span> Demo</div>
+      <div class="card-sub">Muhammad Awais · Cybersecurity Project</div>
+    </div>
+
+    <!-- Mode toggle -->
+    <div class="mode-toggle">
+      <button class="mode-btn active" onclick="setMode('vulnerable')" id="btn-vuln">Vulnerable</button>
+      <button class="mode-btn secure" onclick="setMode('secure')" id="btn-secure">Secure</button>
+    </div>
+
+    <!-- Error boxes -->
+    <div class="error-box err" id="err-password">Wrong password for this username.</div>
+    <div class="error-box err" id="err-username">Username not found.</div>
+    <div class="error-box err" id="err-both">Both username and password are incorrect.</div>
+    <div class="error-box err" id="err-invalid">Invalid credentials.</div>
+    <div class="error-box warn" id="err-injection">Injection attempt detected (secure mode blocked it).</div>
+
+    <form id="login-form" method="POST" action="login_vulnerable.php">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" name="username" id="username" placeholder="Enter username" autocomplete="off">
+        <div class="hint" id="hint-user">Try: ' OR '1'='1</div>
+      </div>
+
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" name="password" id="password" placeholder="Enter password" autocomplete="off">
+        <div class="hint" id="hint-pass">Any value works with injection above</div>
+      </div>
+
+      <button type="submit" class="submit-btn">Login →</button>
+    </form>
+  </div>
+
+  <!-- RIGHT: Info panel -->
+  <div class="info-panel">
+
+    <div class="info-card">
+      <div class="info-title">Attack Payloads — click to fill</div>
+
+      <div class="payload-item">
+        <div class="payload-label">Bypass all auth</div>
+        <button class="payload-code" onclick="fillPayload(&quot;' OR '1'='1&quot;, &quot;anything&quot;)">' OR '1'='1</button>
+        <div class="payload-result">→ Logs in as first user in DB</div>
+      </div>
+
+      <div class="payload-item">
+        <div class="payload-label">Comment out password check</div>
+        <button class="payload-code" onclick="fillPayload(&quot;admin'-- &quot;, &quot;anything&quot;)">admin'-- </button>
+        <div class="payload-result">→ Password field ignored entirely</div>
+      </div>
+
+      <div class="payload-item">
+        <div class="payload-label">Always true condition</div>
+        <button class="payload-code" onclick="fillPayload(&quot;' OR 1=1-- &quot;, &quot;x&quot;)">' OR 1=1-- </button>
+        <div class="payload-result">→ Returns all rows, bypasses login</div>
+      </div>
+
+      <div class="click-hint">↑ Click any payload to auto-fill the form</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-title">Live Query Preview</div>
+      <div class="query-preview" id="query-preview">
+        <span class="q-key">SELECT</span> * <span class="q-key">FROM</span> users
+        <span class="q-key">WHERE</span> username = '<span class="q-val" id="q-user">...</span>'
+        <span class="q-key">AND</span> password = '<span class="q-val" id="q-pass">...</span>'
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer-note">
+  For educational use only · <span>Muhammad Awais</span> · Cybersecurity Student · Pakistan
+</div>
+
+<script>
+  var mode = 'vulnerable';
+
+  function setMode(m) {
+    mode = m;
+    var form = document.getElementById('login-form');
+    var hintUser = document.getElementById('hint-user');
+    var hintPass = document.getElementById('hint-pass');
+    var btnVuln = document.getElementById('btn-vuln');
+    var btnSecure = document.getElementById('btn-secure');
+
+    if (m === 'vulnerable') {
+      form.action = 'login_vulnerable.php';
+      hintUser.className = 'hint';
+      hintPass.className = 'hint';
+      hintUser.textContent = "Try: ' OR '1'='1";
+      hintPass.textContent = 'Any value works with injection above';
+      btnVuln.classList.add('active');
+      btnSecure.classList.remove('active');
+    } else {
+      form.action = 'login_secure.php';
+      hintUser.className = 'hint safe';
+      hintPass.className = 'hint safe';
+      hintUser.textContent = '✓ Input sanitized — injection blocked';
+      hintPass.textContent = '✓ Prepared statements protect this field';
+      btnVuln.classList.remove('active');
+      btnSecure.classList.add('active');
+    }
+  }
+
+  function fillPayload(user, pass) {
+    document.getElementById('username').value = user;
+    document.getElementById('password').value = pass;
+    updatePreview();
+  }
+
+  function updatePreview() {
+    var u = document.getElementById('username').value || '...';
+    var p = document.getElementById('password').value || '...';
+    document.getElementById('q-user').textContent = u;
+    document.getElementById('q-pass').textContent = p;
+  }
+
+  document.getElementById('username').addEventListener('input', updatePreview);
+  document.getElementById('password').addEventListener('input', updatePreview);
+
+  // Show error from URL param
+  var params = new URLSearchParams(window.location.search);
+  var err = params.get('error');
+  if (err) {
+    var box = document.getElementById('err-' + err);
+    if (box) box.classList.add('show');
+  }
+</script>
+
+</body>
+</html>
