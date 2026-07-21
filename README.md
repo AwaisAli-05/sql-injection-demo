@@ -136,5 +136,12 @@ The `?` placeholder means the input is **bound as data**, not interpreted as SQL
 
 ---
 
-**Muhammad Awais** · Cybersecurity Student · Pakistan  
-ISC2 CC Candidate | Open to Work Worldwide  
+### Author
+Muhammad Awais
+
+    Cybersecurity Student
+    React Frontend Developer
+
+GitHub: https://github.com/AwaisAli-05
+
+linkedin: https://www.linkedin.com/in/muhammad-awais-a48259328/
